@@ -23,16 +23,34 @@ skram-vault secret get my-app/STRIPE_TEST_KEY
 | `skram-vault secret init` | Writes this machine's root key (an age X25519 identity) to `$XDG_CONFIG_HOME/skram/secrets.key`, default `~/.config/skram/secrets.key`, mode 0600. Keeps an existing key, so it is safe to run again. `--print-public` prints the key's recipient (`age1…`) on stdout. `--rotate` replaces the key and re-encrypts this machine's age files to the new one: every file is re-encrypted aside first and swapped in only when all of them are ready, the key last, so a failure leaves the old key and every file as they were. |
 | `skram-vault secret get <name>` | Prints the value, with no trailing newline unless stdout is a terminal. `--json` gives `{"name", "value"}`. |
 | `skram-vault secret set <name>` | Stores the value read from stdin. There is no argument form, so a value never reaches shell history or a process list. One trailing newline is dropped; an empty value is refused. On a terminal the value is read without echo. |
+| `skram-vault secret generate [<name>] [--words N] [--show] [--rotate]` | Makes a `Word1-Word-Word` passphrase. See [Generating a value](#generating-a-value). |
 | `skram-vault secret list [namespace]` | Names, provider, and when each last changed; never a value. With no namespace, every namespace this machine subscribes to. `--json` gives `{"secrets": [...]}`, plus `errors` when a namespace could not be listed (the exit status is then 1). |
 | `skram-vault secret env <name>... --json` | One JSON object mapping each bare `NAME` to its value, for a tool that starts a program with those variables. All or nothing: when any name fails the exit status is 1 and stdout is `{"failures": [{"name", "namespace", "provider", "error", "next"}]}`, one entry per bad name. Two names with the same bare `NAME` both fail. Requires `--json`. |
 | `skram-vault secret forget <name>` | Drops every recorded value hash for the name (see below). The stored secret is untouched. |
 
-The MCP server offers the same three operations as `secret_get`, `secret_set`
-(the value is a parameter) and `secret_list`, with the same JSON.
+The MCP server offers `secret_get`, `secret_set` (the value is a parameter),
+`secret_generate` (never returns the value) and `secret_list`, with the same JSON.
 
 A machine only serves the namespaces it lists under `vault.namespaces`; a name
 in any other namespace is refused with that namespace's name. That is a
 filter, not a security boundary.
+
+### Generating a value
+
+`secret generate` makes a passphrase: three words from the EFF large word list, each capitalised and joined by `-`, with one random digit on one random word (`Lantern-Copper7-Harbor`). Every draw comes from the operating system's random source (`crypto/rand`).
+
+```bash
+skram-vault secret generate my-app/DEV_KEY            # stores it, prints only the name, the length and the word count
+skram-vault secret generate my-app/PHONE --show       # also prints the value, once, and only to a terminal
+skram-vault secret generate my-app/DEV_KEY --rotate   # replaces an existing value; the old one stays blanked
+skram-vault secret generate | some-command            # no name: prints one fresh value, stores nothing
+```
+
+With a name the value goes through the same path as `secret set`: the namespace's provider, the `production:` refusal, and the recorded hashes, so the value is blanked in job output. An existing name is refused unless `--rotate` is given. Only the provider's own not-found answer counts as absent: any other error (a locked vault, an unreachable server) stops the command before anything is stored. `--show` to a pipe is refused. With no name the value is printed without a trailing newline unless stdout is a terminal, and `--show` and `--rotate` are refused. With a name, `--json` gives `{secret, provider, length, words, rotated}`, never the value, and no output form carries a hash of it: a passphrase is short enough to be guessed from one. With no name, `--json` gives `{value, words}`, since the value is the output. A command provider with neither `not_found` nor `verify_exact` cannot tell an absent name from a failure, so `generate` stops and names those two keys.
+
+`--words N` takes 3 to 10 (default 3). Each word adds about 12.9 bits: three words are about 39 bits, and the digit and its place add about 5 more. Use `--words 4` for anything that matters more than a dev key.
+
+The word list is the EFF large list (CC BY 3.0) without its four hyphenated words, 7772 words.
 
 ## Keeping values out of lore, specs and tickets
 
@@ -119,6 +137,7 @@ secrets:
       list_columns: [namespace, name]              # tab-separated columns of the list output
       not_found: "no such entry"                   # optional: regexp on get's stderr meaning "not there"
       verify_exact: false                          # optional: see below
+      sync:   [my-store, sync]                     # optional: run once on a not-found, then ask again
 ```
 
 - The value is the program's stdout with one trailing newline removed. A
@@ -138,6 +157,12 @@ secrets:
 - `verify_exact: true` (needs `list`) checks the name against the listed rows
   before `get` or `set`. Use it when the program matches names by substring,
   so asking for `API_KEY` can never answer with `API_KEY_2`.
+- `sync` is an argument list run once when `get` answers not-found (after
+  `verify_exact`'s check too), after which `get` asks again; only the second
+  answer counts. Use it for a tool that answers from a local cache, so a name
+  made elsewhere a moment ago is not taken for absent (and `secret generate`
+  does not store a second entry beside it). A `sync` that fails is an error,
+  never "absent".
 
 ### Provider credentials
 
@@ -176,6 +201,7 @@ secrets:
       list_columns: [namespace, name]
       not_found: "couldn't find entry for .*no entry found"
       verify_exact: true
+      sync: [rbw, sync]
 ```
 
 `rbw` looks a name up by exact match first and then by substring, and keeps

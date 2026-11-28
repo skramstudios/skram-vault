@@ -47,7 +47,7 @@ reported as an issue.
 | `lore_decide` | append a dated decision and its rationale to the decision log |
 | `spec_new`, `spec_list`, `spec_show`, `spec_set` | specs; present when `vault.specs` is set. `spec_set` changes `status`, `superseded_by` (with `superseded_by_set`), `title`, `summary`, or one section |
 | `ticket_new`, `ticket_list`, `ticket_show`, `ticket_set`, `ticket_close` | tickets; present when `vault.tickets` is set. `ticket_list` defaults to open tickets only (`include_closed` or an explicit `status` reaches a closed one); with `frontier` it is the work that can start now; `ticket_set` with `claim` takes it. `ticket_new` with a `tickets` list creates a linked set in one commit, with `{key}` references and a key-to-id map back (a top-level `spec` is the default for entries naming none). `ticket_set` also changes `status`, `spec` (`spec_set` with an empty `spec` clears it; an id that is not a spec in the namespace is refused), `title`, `summary`, and `blocked_by` in one commit |
-| `secret_get`, `secret_set`, `secret_list` | dev secrets by `<namespace>/<NAME>`; always present. `secret_list` never returns a value. See [Dev secrets](secrets.md) |
+| `secret_get`, `secret_set`, `secret_generate`, `secret_list` | dev secrets by `<namespace>/<NAME>`; always present. `secret_generate` stores a made passphrase and never returns it or a hash of it. `secret_list` never returns a value. See [Dev secrets](secrets.md) |
 
 Resources: `skram://vault` (the root index), `skram://lore` and
 `skram://lore/<ns>` (topic indexes), `skram://lore/<ns>/<topic>`,

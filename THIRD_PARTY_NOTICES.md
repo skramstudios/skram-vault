@@ -907,3 +907,14 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ```
+
+## EFF Large Wordlist for Passphrases
+
+Embedded in secrets/eff_large_wordlist.txt (dice numbers removed, and the four
+hyphenated words drop-down, felt-tip, t-shirt and yo-yo left out), the word list
+`secret generate` draws from.
+
+Source: https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt
+
+Copyright Electronic Frontier Foundation, licensed under the Creative Commons
+Attribution 3.0 United States licence, https://creativecommons.org/licenses/by/3.0/us/

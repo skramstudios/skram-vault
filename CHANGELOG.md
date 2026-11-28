@@ -5,6 +5,35 @@ Versions follow semver.
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-11-28
+
+- Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run
+  `skram-vault agent install-rules` in your checkouts. The Knowledge vault
+  section it writes now names `secret generate` in its line on dev secrets.
+  Existing checkouts read as stale under `--check` and `doctor` until
+  `install-rules` runs there again.
+- New `skram-vault secret generate <namespace/NAME>` makes a passphrase such
+  as `Lantern-Copper7-Harbor` and stores it like `secret set`. It prints the
+  name, the length and the word count, never the value. An existing name is
+  refused unless you pass `--rotate`. `--show` prints the value once, and only
+  to a terminal. `--words` takes 3 to 10 (default 3); each word adds about
+  12.9 bits, and `--words 4` suits anything that matters more than a dev key.
+  With no name, `secret generate` prints one value and stores nothing, for a
+  pipe or a script. The MCP server gains `secret_generate`, which never
+  returns the value. See `docs/secrets.md`.
+- `secret generate` stores nothing unless the provider says the name is
+  missing: a locked vault or an unreachable server stops it. A `command`
+  provider needs `not_found` or `verify_exact` set to tell a missing name from
+  a failure. With neither, `generate` stops and names those two keys;
+  `docs/secrets.md` explains both and gives values for `rbw`.
+- New `sync:` key for a `command` provider: a command skram-vault runs once
+  when a name looks missing (`not_found` matches, or `verify_exact` finds no
+  row), before asking again. It is for a tool that answers from a local
+  cache, such as `rbw`. Without it, a secret made elsewhere a moment ago reads
+  as missing, and `secret generate` stores a second entry beside it. If your
+  provider follows the `rbw` example in `docs/secrets.md`, add
+  `sync: [rbw, sync]`.
+
 ## [0.9.0] — 2026-11-27
 
 - Upgrading on macOS: install with `brew install skramstudios/tap/skram-vault`.

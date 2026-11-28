@@ -266,7 +266,7 @@ reads; any other keys you add pass through untouched.
 | `skram-vault lore import <dir> --namespace ns` | migrate a `knowns.md`-style wiki into a namespace |
 | `skram-vault spec new\|list\|show\|set` | specs: `draft`, `ready`, `implemented`, `superseded`; `set --title`/`--summary` rewrites either one |
 | `skram-vault ticket new\|list\|show\|set\|close` | tickets; `new --batch <manifest>` creates a linked set in one commit; `list --frontier` shows open, unclaimed, unblocked work; `set --claim` claims one; `set --spec` sets the spec it serves (`--spec ""` clears it), and `--title`/`--summary` rewrite either one |
-| `skram-vault secret init\|get\|set\|list\|env` | dev secrets by `<namespace>/<NAME>`; values never enter the vault's git repo |
+| `skram-vault secret init\|get\|set\|generate\|list\|env` | dev secrets by `<namespace>/<NAME>`; values never enter the vault's git repo |
 | `skram-vault secret forget <name>` | drop a secret's recorded value hashes, so its old values may appear in lore, specs and tickets again |
 | `skram-vault secret credential set\|get <provider>` | a provider's own credential (a password manager's master password), encrypted on this machine |
 | `skram-vault secret pinentry <provider>` | answer a pinentry client such as `rbw` with that credential |
@@ -295,6 +295,7 @@ A dev key has one name, `<namespace>/<NAME>`, and its value lives in a provider 
 ```bash
 skram-vault secret init                              # once per machine
 printf %s "$KEY" | skram-vault secret set my-app/STRIPE_TEST_KEY
+skram-vault secret generate my-app/DEV_KEY          # makes a Word1-Word-Word passphrase and stores it, never printed
 skram-vault secret get my-app/STRIPE_TEST_KEY
 ```
 
