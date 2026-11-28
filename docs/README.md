@@ -23,6 +23,12 @@ skram-vault lint                # what the vault itself still needs
   with Claude Code or another client, the tools and resources it serves,
   what `skram-vault agent install-rules` writes into a checkout and why none
   of it is committed, and using the vault from Matt Pocock's skills.
+- [Dev secrets](secrets.md) — `secret init`, `get`, `set`, `list`, `env` and
+  `forget`, the `secrets:` config block, the `age` provider that keeps dev keys
+  in an encrypted file per namespace, the `command` provider that reads and
+  writes them through another tool (Vaultwarden through `rbw`, AWS Secrets
+  Manager), and provider credentials with `secret credential` and `secret
+  pinentry`.
 - [Let an agent set it up](agent-setup.md) — a prompt to paste into your
   coding agent that installs the binary, creates the vault, binds the
   checkout, and proves the loop, asking before it writes anything.

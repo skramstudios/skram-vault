@@ -39,13 +39,15 @@ reported as an issue.
 
 | Tool | What it does |
 | --- | --- |
+| `search` | search lore, specs, and tickets (titles, summaries, and bodies; closed tickets included) across every namespace, narrowed by `kinds` and `namespaces`; call it first when you remember there was a ticket or spec about something |
 | `lore_index` | topics for the namespaces covering the working directory |
 | `lore_search` | search headings, summaries, and bodies; call it before debugging |
 | `lore_read` | one topic with its recent history |
 | `lore_write` | create a topic, or replace or append one section |
 | `lore_decide` | append a dated decision and its rationale to the decision log |
 | `spec_new`, `spec_list`, `spec_show`, `spec_set` | specs; present when `vault.specs` is set. `spec_set` changes `status`, `superseded_by` (with `superseded_by_set`), `title`, `summary`, or one section |
-| `ticket_new`, `ticket_list`, `ticket_show`, `ticket_set`, `ticket_close` | tickets; present when `vault.tickets` is set. `ticket_list` defaults to open tickets only (`include_closed` or an explicit `status` reaches a closed one); with `frontier` it is the work that can start now; `ticket_set` with `claim` takes it. `ticket_set` also changes `status`, `spec` (`spec_set` with an empty `spec` clears it; an id that is not a spec in the namespace is refused), `title`, `summary`, and `blocked_by` in one commit |
+| `ticket_new`, `ticket_list`, `ticket_show`, `ticket_set`, `ticket_close` | tickets; present when `vault.tickets` is set. `ticket_list` defaults to open tickets only (`include_closed` or an explicit `status` reaches a closed one); with `frontier` it is the work that can start now; `ticket_set` with `claim` takes it. `ticket_new` with a `tickets` list creates a linked set in one commit, with `{key}` references and a key-to-id map back (a top-level `spec` is the default for entries naming none). `ticket_set` also changes `status`, `spec` (`spec_set` with an empty `spec` clears it; an id that is not a spec in the namespace is refused), `title`, `summary`, and `blocked_by` in one commit |
+| `secret_get`, `secret_set`, `secret_list` | dev secrets by `<namespace>/<NAME>`; always present. `secret_list` never returns a value. See [Dev secrets](secrets.md) |
 
 Resources: `skram://vault` (the root index), `skram://lore` and
 `skram://lore/<ns>` (topic indexes), `skram://lore/<ns>/<topic>`,
@@ -63,6 +65,28 @@ skram-vault agent install-rules          # every checkout a repos: entry binds t
 skram-vault agent install-rules --here   # only the checkout you are in
 skram-vault agent install-rules --check  # write nothing; exit 1 if anything is missing, stale, or edited
 ```
+
+When there is nothing of the vault's to write, it prints a `SKIP` line with
+the reason and exits 0, with and without `--check`, so a script that refreshes
+every checkout can trust the exit status:
+
+- a config with no `vault:` block (the other commands still refuse that
+  config), or no `repos:` entry naming a vault namespace;
+- no checkout of a covered entry on this machine (its `paths:` are missing or
+  mistyped);
+- `--repos` naming only repos no namespace covers, or with no checkout here;
+- `--here` in a git checkout no namespace covers, or one that is not a checkout
+  of a repo `--repos` names.
+
+A directory a `repos:` entry names that is not there gets a `SKIP` line of its
+own. With `--check --json` a skip is the usual one report, with `"ok": true`,
+`"checked": 0`, and each skip in `skipped` as `{reason}`; a skip about one
+checkout or directory also carries its `root` (`SKIP  <root>: <reason>`).
+
+It exits non-zero on a `--repos` name that is not configured, `--here` outside
+any git checkout, a config file that cannot be read or parsed (or is not
+there), an invalid `vault:` block, and any file it cannot write or remove; the
+other files are still written.
 
 It writes machine-local files only:
 

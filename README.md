@@ -44,6 +44,15 @@ itself, per session, exactly as it always has.
 
 Releases are built for macOS and Linux, on amd64 and arm64.
 
+On macOS, Homebrew is the easiest route. The cask also installs bash, zsh and
+fish completions:
+
+```bash
+brew install skramstudios/tap/skram-vault
+```
+
+Anywhere else, or without Homebrew:
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/skramstudios/skram-vault/main/install.sh | sh
 skram-vault version
@@ -110,10 +119,11 @@ added.
 From inside `~/Dev/my-app`, `skram-vault index` and `skram-vault lore search`
 cover `my-app` and `shared`. Elsewhere they cover every namespace.
 
-The file is read for exactly two top-level keys, `repos:` and `vault:`. Every
-other key is ignored, so a config file shared with other tools, or one holding
-nothing but these two blocks, both work. A malformed `repos:` or `vault:` block
-is a hard error rather than a silent skip.
+The file is read for exactly three top-level keys, `repos:`, `vault:` and
+`secrets:` (see [Dev secrets](#dev-secrets)). Every other key is ignored, so a
+config file shared with other tools, or one holding nothing but these blocks,
+both work. A malformed `repos:` or `vault:` block is a hard error rather than a
+silent skip.
 
 ## 4. Register the MCP server
 
@@ -122,7 +132,7 @@ claude mcp add --scope user skram-vault -- skram-vault mcp
 ```
 
 That registers it once, for every project, at Claude Code's user scope. The
-server offers `lore_index`, `lore_search`, `lore_read`, `lore_write`,
+server offers `search`, `lore_index`, `lore_search`, `lore_read`, `lore_write`,
 `lore_decide`, and (when `specs:` and `tickets:` are set) the `spec_*` and
 `ticket_*` tools, and tells the agent which namespaces cover the directory it
 was started in.
@@ -155,6 +165,14 @@ since been removed is skipped without a note.
 `--check` writes nothing, reports anything missing, stale, or edited, and exits
 1. A checkout whose entry names no namespace is not visited: nothing is written
 there and nothing is removed.
+
+Having nothing to write is not a failure: no `vault:` block, no entry naming a
+namespace, no checkout of a covered entry on this machine, `--repos` naming only
+repos with none, or `--here` in a git checkout no namespace covers prints a
+`SKIP` line and exits 0, with or without `--check`.
+An unknown repo name, `--here` outside git, a config that cannot be read or
+parsed, an invalid `vault:` block, and a file that cannot be written or removed
+exit non-zero. Details in [Agent integration](docs/mcp.md).
 
 The section also draws the line between lore and memory: durable facts,
 rules, gotchas, and references go to lore; memory stays for per-machine
@@ -240,13 +258,18 @@ reads; any other keys you add pass through untouched.
 | Command | What it does |
 | --- | --- |
 | `skram-vault index [ns]` | list topics in a namespace, or every namespace covering the current directory |
+| `skram-vault search <query...>` | search lore, specs, and tickets (titles and bodies, closed tickets too) across every namespace; `--kind lore\|spec\|ticket` and `--ns` narrow it, `--limit` caps it |
 | `skram-vault lore search <query>` | search topics; headings outrank summaries outrank body text |
 | `skram-vault lore read <ns> <topic>` | a topic and its recent history |
 | `skram-vault lore write [ns] <topic>` | create or update a topic or one `--section` (body from `--file` or stdin) |
 | `skram-vault lore decide [ns] <title>` | append a dated decision to the namespace's decision log |
 | `skram-vault lore import <dir> --namespace ns` | migrate a `knowns.md`-style wiki into a namespace |
 | `skram-vault spec new\|list\|show\|set` | specs: `draft`, `ready`, `implemented`, `superseded`; `set --title`/`--summary` rewrites either one |
-| `skram-vault ticket new\|list\|show\|set\|close` | tickets; `list --frontier` shows open, unclaimed, unblocked work; `set --claim` claims one; `set --spec` sets the spec it serves (`--spec ""` clears it), and `--title`/`--summary` rewrite either one |
+| `skram-vault ticket new\|list\|show\|set\|close` | tickets; `new --batch <manifest>` creates a linked set in one commit; `list --frontier` shows open, unclaimed, unblocked work; `set --claim` claims one; `set --spec` sets the spec it serves (`--spec ""` clears it), and `--title`/`--summary` rewrite either one |
+| `skram-vault secret init\|get\|set\|list\|env` | dev secrets by `<namespace>/<NAME>`; values never enter the vault's git repo |
+| `skram-vault secret forget <name>` | drop a secret's recorded value hashes, so its old values may appear in lore, specs and tickets again |
+| `skram-vault secret credential set\|get <provider>` | a provider's own credential (a password manager's master password), encrypted on this machine |
+| `skram-vault secret pinentry <provider>` | answer a pinentry client such as `rbw` with that credential |
 | `skram-vault lint` | check every topic, spec, and index; exit 1 on problems |
 | `skram-vault regen` | rewrite the generated indexes |
 | `skram-vault sync` | `git pull --rebase` then push the vault's remote |
@@ -265,6 +288,18 @@ indexes itself, but stops if a topic, spec, or ticket has uncommitted changes.
 Point it at a different remote or branch with
 `vault.sync: {remote: origin, branch: main}`.
 
+## Dev secrets
+
+A dev key has one name, `<namespace>/<NAME>`, and its value lives in a provider you configure, never in the vault's git repo:
+
+```bash
+skram-vault secret init                              # once per machine
+printf %s "$KEY" | skram-vault secret set my-app/STRIPE_TEST_KEY
+skram-vault secret get my-app/STRIPE_TEST_KEY
+```
+
+See [Dev secrets](docs/secrets.md) for the `secrets:` config block and the commands.
+
 ## More
 
 Everything below, and anything added later, is indexed at
@@ -275,6 +310,9 @@ Everything below, and anything added later, is indexed at
 - [The MCP server and agent files](docs/mcp.md): registering it in Claude Code
   or another client, the tools and resources, what `install-rules` writes,
   and how Matt Pocock's skills drive the vault.
+- [Dev secrets](docs/secrets.md): the `secret` commands, the `secrets:`
+  block, the `age` provider, the `command` provider (Vaultwarden through
+  `rbw`, AWS Secrets Manager), and provider credentials.
 - [Let an agent set it up](docs/agent-setup.md): a prompt to paste into your
   coding agent that does sections 1 to 4 with you, asking before it writes.
 - [Troubleshooting sync](docs/troubleshooting.md): a conflict in a generated

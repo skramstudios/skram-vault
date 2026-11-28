@@ -79,6 +79,7 @@ vault:
   sync:
     remote: origin               # the vault's git remote
     branch: main                 # unset: whatever branch the vault is on
+    read_window: 60s             # a read pulls first when the last pull is older (0: every read; default 60s)
 ```
 
 `specs:` and `tickets:` turn those kinds on by being present at all: `specs:
@@ -204,6 +205,37 @@ skram-vault ticket set my-app T-1 --title "Server-side totals" --summary "one li
 skram-vault ticket close my-app T-1 --resolution "totals computed in /cart, clients read them"
 ```
 
+**A linked set** is created in one commit with `ticket new --batch`, from a
+YAML manifest (a file, or `-` for stdin; JSON is valid YAML). Each entry has a
+`key` and `title` and may add `status`, `category`, `spec`, `summary`,
+`blocked_by`, and a `body` or a `body_file` (relative to the manifest). A
+top-level `spec:` is the default for entries without one. `{key}` in a title,
+summary, body, or `blocked_by` becomes that ticket's id, and a bare key in
+`blocked_by` links to it; other `{...}` text is left alone. Quote `"{key}"` in
+YAML. Any error (an unknown key, a `blocked_by` naming a ticket that does not
+exist, a cycle, a bad field) writes
+nothing and names the entry.
+
+```yaml
+spec: S-3
+tickets:
+  - key: api
+    title: Cart totals endpoint
+  - key: ui
+    title: Show server totals
+    blocked_by: [api]
+    body: |
+      Reads the totals from {api}.
+```
+
+```bash
+skram-vault ticket new my-app --batch plan.yaml   # prints: api → T-5, ui → T-6
+skram-vault ticket new my-app --batch - --json < plan.yaml
+```
+
+The MCP `ticket_new` takes the same entries as a `tickets` list (inline `body`
+only) and returns the same key-to-id map.
+
 ## History, sync, and sharing
 
 - Every write is one commit whose author is the detected actor, so `git log`
@@ -218,6 +250,21 @@ skram-vault ticket close my-app T-1 --resolution "totals computed in /cart, clie
   it warns and still commits locally (an offline write beats no write), and the
   next write or `skram-vault sync` reconciles it. Pass `--no-sync` (or set
   `SKRAM_VAULT_SYNC=0`) to turn it off for the offline or airgapped case.
+- A read (`lore index`, `lore search`, `lore read`, `spec list`, `spec show`,
+  `ticket list`, `ticket show`, `index`, `search`, and the matching MCP tools and
+  resources) pulls first too, but only when the last successful pull is older
+  than `vault.sync.read_window` (a Go duration, default `60s`; `0` pulls on every
+  read), so a ticket another machine pushed shows up without a manual `sync`
+  and a burst of reads costs one pull. The pull gives up after 10 seconds. If
+  the remote is unreachable, or the tree has uncommitted hand edits, the read
+  still answers from the local copy and prints one line on stderr naming how old
+  that copy is (`skram-vault: read from local copy, last pulled 3h12m ago (pull
+  failed: …)`). A failed pull is not retried inside the window: later reads
+  there skip the network and print the same warning with the age of the last
+  successful pull. A `show` or `read` that does not find the id or topic asked
+  for pulls once, whatever the window, and looks again before it says unknown.
+  `--no-sync` and `SKRAM_VAULT_SYNC=0` turn read syncing off too, and a read
+  then never touches the network.
 - `skram-vault sync` is `git pull --rebase` then `git push`, the explicit form
   of what a write does around itself. It commits stale generated indexes itself
   and stops if a topic, spec, or ticket has uncommitted hand edits. A

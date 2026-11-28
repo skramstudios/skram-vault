@@ -5,6 +5,84 @@ Versions follow semver.
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-11-27
+
+- Upgrading on macOS: install with `brew install skramstudios/tap/skram-vault`.
+  The cask ships bash, zsh and fish completions, and the release archives
+  include them too. A `~/.local/bin/skram-vault` left from a dev build comes
+  before Homebrew's copy on `PATH` and shadows it: delete it, then check
+  `skram-vault version` shows the release.
+- New `secrets.production:` config list of namespaces and repo names whose secrets
+  are never set or read here. The `secret` commands and MCP secret tools refuse a listed
+  namespace before any provider runs, and `secret set` refuses every name from inside
+  a checkout of a listed repo. See `docs/secrets.md`.
+- Fixed `secret pinentry <provider>` failing with `unknown flag` when a client
+  such as `rbw` passes its own options (`--timeout 0`); they are now ignored, so
+  `rbw unlock` works through the documented wrapper.
+- New `skram-vault search <query...>` (and the MCP `search` tool) searches lore
+  topics, specs and tickets, titles and bodies, closed tickets included, across
+  every namespace. `--ns` and `--kind lore|spec|ticket` narrow it, `--limit`
+  caps it, `--json` prints `{"hits": [...]}`. `lore search` is unchanged.
+- `skram-vault ticket new <namespace> --batch <manifest>` creates a linked set
+  of tickets in one commit from a YAML manifest (`-` reads stdin). Each entry
+  has a `key`; `{key}` in a title, summary or body becomes that ticket's id and
+  a key in `blocked_by` links to it. Any error writes nothing, including a
+  `blocked_by` that names a ticket of the namespace that does not exist. The MCP
+  `ticket_new` tool takes the same entries as a `tickets` list, and a top-level
+  `spec` there is the default for entries naming none.
+- `ticket new` now refuses a `--spec` that is not a spec of the namespace, as
+  `ticket set` already did, and a bad `--category` error names the value you
+  gave.
+- Reads pull first. `lore index|search|read`, `spec list|show`, `ticket
+  list|show`, `index`, `search`, and the matching MCP tools and resources pull the
+  vault's remote when the last pull is more than `vault.sync.read_window`
+  old (default `60s`; `0` pulls on every read), so another machine's tickets
+  appear without a manual `sync`. An unreachable remote never fails a read: it
+  answers from the local copy and prints one stderr line with the copy's age;
+  it does not retry the network again inside the window. A `ticket show`,
+  `spec show` or `lore read` that misses its id pulls once and looks again
+  before saying unknown. `search` pulls first too. `--no-sync` and
+  `SKRAM_VAULT_SYNC=0` turn it off.
+- `skram-vault agent install-rules` now exits 0 with a `SKIP` line when there
+  is nothing of the vault's to write, with and without `--check`: no `vault:`
+  block or no `repos:` entry naming a namespace, no checkout of a covered entry
+  on this machine, `--repos` naming only repos with none, or `--here` in a git
+  checkout no namespace covers. `--check --json` reports it as `"ok": true`,
+  `"checked": 0`, with the reason in `skipped`; an entry there has a `root` only
+  when it is about one checkout or directory. An unknown repo name, `--here`
+  outside any git checkout, and a missing or broken config still fail.
+- `skram-vault agent install-rules --here` now writes a linked worktree exactly
+  as a run without `--here` does.
+- `skram-vault agent install-rules` now exits non-zero when any file cannot be
+  written or removed, even if the others were written. It used to exit 0.
+- New `skram-vault secret` commands keep dev keys out of `.env` files. A secret
+  is named `<namespace>/<NAME>`; `secret init` creates this machine's key,
+  `secret set` stores a value from stdin, `secret get` prints it, `secret list`
+  shows names, provider and last change (never values), and `secret env
+  <name>... --json` resolves several at once for another tool. A `secrets:`
+  block in the config file chooses where each namespace's values live; the
+  built-in `age` provider keeps them in an encrypted file per namespace. The
+  MCP server gains `secret_get`, `secret_set` and `secret_list`. Only the
+  namespaces listed under `vault.namespaces` are served, and a value is never
+  written to the vault's git repository. See `docs/secrets.md`.
+- A lore, spec or ticket write that contains the value of a secret you have
+  fetched or stored on this machine is now refused (exit status 2, naming the
+  secret, never its value). `skram-vault secret forget <name>` lifts it for a
+  name whose old values no longer matter.
+- A `command` secret provider reads and writes values through any
+  command-line tool (examples for Vaultwarden with `rbw` and for AWS Secrets
+  Manager are in `docs/secrets.md`). `secret credential set|get <provider>`
+  stores a provider's own credential encrypted on this machine, and `secret
+  pinentry <provider>` lets `rbw` read it without a prompt. The `command`
+  provider takes single-line values: `secret set` refuses one holding a
+  newline before running the tool.
+- `skram-vault secret init --rotate` never leaves a file readable only by a
+  key you no longer have: if anything fails part-way, the old key and every
+  file stay as they were. Provider credentials are re-encrypted to the new
+  root key alone.
+- A value shorter than 8 bytes is neither recorded nor guarded by the lore,
+  spec and ticket write check.
+
 ## [0.8.0] — 2026-09-25
 
 - `skram-vault ticket set` can now change a ticket's spec, title, and
