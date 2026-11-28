@@ -5,6 +5,15 @@ Versions follow semver.
 
 ## [Unreleased]
 
+## [0.10.1] — 2026-11-28
+
+- Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run
+  `skram-vault agent install-rules` in your checkouts. The section it writes
+  is unchanged apart from its version stamp, so existing checkouts read as
+  stale under `--check` and `doctor` until `install-rules` runs there again.
+- The README now shows a short recording: an agent writes a lore topic, search finds it,
+  a ticket is filed, and `git log` shows who wrote each commit.
+
 ## [0.10.0] — 2026-11-28
 
 - Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run

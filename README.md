@@ -7,6 +7,8 @@ One command, `skram-vault`, reads and writes it, and one MCP server hands the
 same tools to Claude Code. Every write is a git commit, so the vault is
 history you can review, sync, and roll back.
 
+![An agent writes a lore topic, search finds it, a ticket is filed, and git log shows who wrote each commit](docs/demo.gif)
+
 You need only this binary. It stands alone: no other Skram product has to be
 installed, and nothing here assumes you have seen one.
 
