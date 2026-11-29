@@ -3,7 +3,10 @@
 What changed in each skram-vault release, for someone running the binary.
 Versions follow semver.
 
-## [Unreleased]
+## [0.10.2] — 2026-11-29
+
+- The README is rewritten around what the vault does for you: a 30-second setup, then a tour by problem with real commands and output, including Matt Pocock's skills and `promote-memory`. The comparison section is gone.
+- New docs pages: [Set up a vault](docs/setup.md) (`init`, the `repos:` block, `doctor`, adopting a vault) and [Commands](docs/commands.md), which hold what the README used to carry.
 
 ## [0.10.1] — 2026-11-28
 
