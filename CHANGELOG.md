@@ -3,12 +3,31 @@
 What changed in each skram-vault release, for someone running the binary.
 Versions follow semver.
 
-## [0.10.2] — 2026-11-29
+## [Unreleased]
+
+## [0.11.0] - 2026-12-04
+
+- Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run `skram-vault agent install-rules` in your checkouts. The lore rules it writes now tell agents to pass `base`, and checkouts read as stale under `--check` and `doctor` until it runs there again.
+- New docs page: [The ticket graph and viewer](docs/viewer.md) explains `graph`'s states and depth and lists the viewer's keys. The README's tour gains a section on it.
+- An untracked file in the vault (an `.obsidian/` folder, say) no longer stops `skram-vault sync` or the pull before a write. If a remote commit would overwrite an untracked file, sync stops with an error that names the path (a write only warns), and the file is left alone.
+- **Breaking:** `lore_write` and `skram-vault lore write` refuse to replace an existing topic body or section unless you pass `base` (`--base`): the newest commit in `lore read`'s history. A stale or missing base is refused with exit 2 (a tool error over MCP) and the current text, so a write can no longer wipe an edit another machine made. Appends, new sections, new topics and status-only updates need no base.
+- **Breaking:** `skram-vault spec list` and the `spec_list` MCP tool now show open specs (not implemented or superseded) by default, instead of every spec ever written. Pass `--closed` (CLI) or `include_closed` (MCP) to see implemented and superseded specs too, or ask for `--status implemented` directly. `search` and the generated specs index still cover every spec.
+- `skram-vault graph` leaves a closed ticket's depth out of its JSON and prints `-` for it in the table (a closed ticket has no depth), lists `--all` in number order across namespaces, and says `unknown spec S-n in <namespace>` for a spec that does not exist. In the viewer, `y` copies `<namespace>/T-n` for a ticket outside the namespace you are in, `c` shows closed tickets only once they have loaded (a failed load leaves the screen as it was and says so), and a picker says when it could not read the specs. A bare `tui` fails with the real error instead of opening the namespace picker when the problem is not "no namespace covers this directory".
+- The ticket viewer gains pickers: `/` finds a namespace, an open spec or a ticket by id or title as you type (Enter opens a namespace or spec as a Map and a ticket on its own), `n` lists namespaces with their open ticket counts, and `s` lists the current namespace's open specs. While a picker is open every key types, and `Esc` closes it before it acts as back. `skram-vault tui` with no argument opens the namespace of the repo you are in, or the namespace picker anywhere else, and no longer fails there.
+- `skram-vault tui <namespace>` (or `tui` alone inside a repo the vault covers) opens a Map of every open ticket in the namespace, in bands: one per spec and one for tickets serving no spec, each with its own depth columns. `tui --all` opens every namespace, banded by namespace, then by spec. `Space` folds the band under the cursor to one line that keeps its counts, `u` goes from a spec's Map up to its namespace, `a` toggles every namespace, `f` cycles a state filter (all, ready, needs you, in progress; the header names it and the counts stay those of the whole scope), and `c` shows closed tickets dimmed in a column left of depth 0. `Esc` goes back across every move. Long ticket titles in the single-ticket view no longer lose a word where they wrap.
+- New `vault.icons` setting picks the ticket viewer's glyphs: `unicode` (the default, plain shapes any terminal draws) or `nerd` (needs a Nerd Font in your terminal). Any other value stops the config from loading.
+- `skram-vault tui [namespace] S-n` opens the Map of a spec: its open tickets in columns by depth, each one line. Lines are drawn only from the ticket under the cursor, to what it waits on and what waits on it. `Enter` opens that ticket in the viewer, `m` there comes back to the spec's Map, and the Map scrolls with the cursor on a small terminal.
+- The ticket viewer keeps itself current: every two seconds it checks the ticket files and redraws when one changed, with the cursor staying on the same ticket, and it pulls the remote in the background whenever `vault.sync.read_window` says the copy is stale. A failed pull leaves one line at the foot of the screen saying how old your local copy is. `--no-sync` keeps it off the remote. Keys never wait on any of it.
+- New `skram-vault tui [namespace] T-n` opens a viewer on one ticket: the open tickets it waits on on the left, the ticket in the middle (status, spec, who holds it, depth), and the tickets it unblocks on the right, each marked "free once this closes" or "waits on N more". Move with `j`/`k`/`h`/`l` or the arrows, `Enter` to follow a neighbour, `Esc` to go back, `p` for the ticket's text in `$PAGER`, `y` to copy its id, `q` to quit. It only reads.
+- `skram-vault graph [namespace] T-n` shows one ticket with every open blocker behind it and the tickets waiting on it; `graph --all` covers every namespace (ids read `<namespace>/T-n`); `--closed` adds closed tickets to any of them.
+- New `skram-vault graph [namespace] [S-n]` shows a namespace's or a spec's open tickets with how many rounds of work come before each (depth), whether it is ready, waiting on you, in progress or blocked, and which tickets it unblocks. `--json` gives the same report to an agent.
+
+## [0.10.2] - 2026-11-29
 
 - The README is rewritten around what the vault does for you: a 30-second setup, then a tour by problem with real commands and output, including Matt Pocock's skills and `promote-memory`. The comparison section is gone.
 - New docs pages: [Set up a vault](docs/setup.md) (`init`, the `repos:` block, `doctor`, adopting a vault) and [Commands](docs/commands.md), which hold what the README used to carry.
 
-## [0.10.1] — 2026-11-28
+## [0.10.1] - 2026-11-28
 
 - Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run
   `skram-vault agent install-rules` in your checkouts. The section it writes
@@ -17,7 +36,7 @@ Versions follow semver.
 - The README now shows a short recording: an agent writes a lore topic, search finds it,
   a ticket is filed, and `git log` shows who wrote each commit.
 
-## [0.10.0] — 2026-11-28
+## [0.10.0] - 2026-11-28
 
 - Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run
   `skram-vault agent install-rules` in your checkouts. The Knowledge vault
@@ -46,7 +65,7 @@ Versions follow semver.
   provider follows the `rbw` example in `docs/secrets.md`, add
   `sync: [rbw, sync]`.
 
-## [0.9.0] — 2026-11-27
+## [0.9.0] - 2026-11-27
 
 - Upgrading on macOS: install with `brew install skramstudios/tap/skram-vault`.
   The cask ships bash, zsh and fish completions, and the release archives
@@ -124,7 +143,7 @@ Versions follow semver.
 - A value shorter than 8 bytes is neither recorded nor guarded by the lore,
   spec and ticket write check.
 
-## [0.8.0] — 2026-09-25
+## [0.8.0] - 2026-09-25
 
 - `skram-vault ticket set` can now change a ticket's spec, title, and
   summary: `--spec S-2` sets the spec it serves, `--spec ""` clears it,
@@ -146,7 +165,7 @@ Versions follow semver.
   `ticket show` still gives you everything. `spec list` still shows specs
   of every status, just without the file path on each one.
 
-## [0.7.0] — 2026-09-23
+## [0.7.0] - 2026-09-23
 
 - **Breaking:** `skram-vault agent import-memory` is now
   `skram-vault agent promote-memory`, and it no longer promotes memories in
@@ -168,14 +187,14 @@ Versions follow semver.
 - `skram-vault doctor` no longer notes a checkout's unpromoted memories.
   Deciding what to promote is now entirely `promote-memory`'s job.
 - `promote-memory`'s listing now hints when a memory's id is close to, but
-  not exactly, an existing lore topic — for example
+  not exactly, an existing lore topic, for example
   `react19-javascript-href-blocked` next to
   `shared/react19-blocks-javascript-href`. The `IN LORE` column shows the
   best match as `<namespace>/<id>?   (similar id)`, and `--json` adds
   `similar: ["<namespace>/<id>", ...]` to the memory. This is informational
   only: naming a memory with a similar id still promotes it.
 
-## [0.6.0] — 2026-09-23
+## [0.6.0] - 2026-09-23
 
 - `skram-vault agent import-memory` promotes the durable half of Claude
   Code's per-checkout memory (`feedback` and `reference` memories) into lore
@@ -193,7 +212,7 @@ Versions follow semver.
 - `agent install-rules --here` works from a linked worktree of a checkout
   whose `repos:` entry matches by `paths:` alone.
 
-## [0.5.0] — 2026-09-22
+## [0.5.0] - 2026-09-22
 
 - `skram-vault agent install-rules` (and `--check` and `doctor`) also covers
   each checkout's linked worktrees: a `git worktree add` beside a covered
@@ -201,7 +220,7 @@ Versions follow semver.
   namespaces as the checkout it came from. A worktree whose directory is
   gone is skipped.
 
-## [0.4.0] — 2026-09-22
+## [0.4.0] - 2026-09-22
 
 - Every write (lore, spec, ticket) syncs with the vault's remote: it pulls
   before it allocates an id or commits and pushes after, so two machines
@@ -217,7 +236,7 @@ Versions follow semver.
   vault mid-merge says how to finish or abort it. Before this, all of these
   reported ok.
 
-## [0.3.0] — 2026-09-21
+## [0.3.0] - 2026-09-21
 
 - Documentation, in `docs/`: an index (`docs/README.md`), and
   `docs/vault-shape.md` now covers every `vault:` config key with its default,
@@ -235,7 +254,7 @@ Versions follow semver.
   them.
 - The release page on GitHub shows its notes.
 
-## [0.2.1] — 2026-09-21
+## [0.2.1] - 2026-09-21
 
 First public release.
 

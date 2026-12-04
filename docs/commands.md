@@ -14,6 +14,8 @@ Every `skram-vault` command, one line each. The pages linked from the [documenta
 | `skram-vault spec new\|list\|show\|set` | specs: `draft`, `ready`, `implemented`, `superseded`; `set --title`/`--summary` rewrites either one |
 | `skram-vault ticket new\|list\|show\|set\|close` | tickets; `new --batch <manifest>` makes a linked set in one commit; `list --frontier` shows ready work; `set` takes `--claim`, `--spec` (`""` clears it), `--title` and `--summary` |
 | `skram-vault secret init\|get\|set\|generate\|list\|env` | dev secrets by `<namespace>/<NAME>`; values never enter the vault's git repo |
+| `skram-vault graph [namespace] [S-n\|T-n]` | open tickets with state, depth and what each unblocks; `--all`, `--closed`, `--json`; see [The ticket graph and viewer](viewer.md) |
+| `skram-vault tui [namespace] [S-n\|T-n]`, `tui --all` | the read-only ticket viewer: Focus on one ticket, or a Map of a scope; `--all`, `--no-sync`; see [The ticket graph and viewer](viewer.md) |
 | `skram-vault secret forget <name>` | drop a secret's recorded value hashes, so its old values may appear in lore, specs and tickets again |
 | `skram-vault secret credential set\|get <provider>` | a provider's own credential (a password manager's master password), encrypted on this machine |
 | `skram-vault secret pinentry <provider>` | answer a pinentry client such as `rbw` with that credential |

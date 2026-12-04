@@ -4,7 +4,7 @@ A git-backed folder of markdown you and your agents share: lore (what you learne
 
 ![An agent writes a lore topic, search finds it, a ticket is filed, and git log shows who wrote each commit](docs/demo.gif)
 
-One command, `skram-vault`, reads and writes the vault, and one MCP server hands the same tools to Claude Code. Every write is one git commit, so the vault is history you can review, sync and roll back. You need only this binary; no other Skram product has to be installed.
+One command, `skram-vault`, reads and writes the vault, and one MCP server hands the same tools to Claude Code. Every write is one git commit, so the vault is history you can review, sync and roll back. You need only this binary. No other Skram product has to be installed.
 
 ## 30-second setup
 
@@ -24,7 +24,7 @@ One command, `skram-vault`, reads and writes the vault, and one MCP server hands
    skram-vault version
    ```
 
-2. Create a vault and cover this checkout with a namespace (a folder of topics, specs and tickets for one project; `~/vault` and `my-app` are your choice). `init` writes a `vault:` block into `~/.config/skram/config.yaml`; `--dry-run` shows the change first:
+2. Create a vault and cover this checkout with a namespace, a folder of topics, specs and tickets for one project. `~/vault` and `my-app` are your choice. `init` writes a `vault:` block into `~/.config/skram/config.yaml`, and `--dry-run` shows the change first:
 
    ```bash
    skram-vault init ~/vault --namespace my-app --yes
@@ -36,7 +36,7 @@ One command, `skram-vault`, reads and writes the vault, and one MCP server hands
    claude mcp add --scope user skram-vault -- skram-vault mcp
    ```
 
-`skram-vault doctor` reports what is still missing. [Set up a vault](docs/setup.md) covers `init`, the `repos:` block and adopting a vault you already have, and [Let an agent set it up](docs/agent-setup.md) is a prompt that does these steps with you.
+`skram-vault doctor` reports what is still missing. [Set up a vault](docs/setup.md) covers `init`, the `repos:` block and adopting a vault you already have. [Let an agent set it up](docs/agent-setup.md) is a prompt that does these steps with you.
 
 ## Tour by problem
 
@@ -92,9 +92,24 @@ wrote ~/vault/api/tickets/T-0001-pin-the-base-image.md (c29ff82)
 
 Specs sit beside tickets, and `ticket new --batch <manifest>` creates a linked set in one commit.
 
+### Nobody can see what blocks what
+
+`graph` sorts a spec's or a namespace's open tickets by depth, the number of rounds of open blockers before each. It also names what each one unblocks.
+
+```console
+$ skram-vault graph api S-1
+ID   STATE    DEPTH  TITLE                            UNBLOCKS
+T-3  ready    0      Totals column in the cart table  T-4
+T-4  blocked  1      Cart totals endpoint             T-5, T-6
+T-5  blocked  2      Show server totals
+T-6  blocked  2      Checkout copy for discounts
+```
+
+`skram-vault tui api S-1` opens the same graph in a terminal viewer that redraws as tickets change, and `--json` gives the report to an agent. [The ticket graph and viewer](docs/viewer.md) covers the states and the keys.
+
 ### You want the issue tracker for Matt Pocock's skills
 
-[Matt Pocock's skills](https://github.com/mattpocock/skills) read `docs/agents/issue-tracker.md` to find the tracker. `install-rules` writes that file, machine-locally, and nothing is added to the skills or committed to your repo. Then `/to-spec` publishes a spec to the vault, `/to-tickets` publishes tickets with their blockers, and `/implement` takes one from the frontier, claims it and closes it with a resolution.
+[Matt Pocock's skills](https://github.com/mattpocock/skills) read `docs/agents/issue-tracker.md` to find the tracker. `install-rules` writes that file, machine-locally, and nothing is added to the skills or committed to your repo. Then `/to-spec` publishes a spec to the vault and `/to-tickets` publishes tickets with their blockers. `/implement` takes one from the frontier, claims it and closes it with a resolution.
 
 ```console
 $ skram-vault agent install-rules
@@ -105,7 +120,7 @@ $ skram-vault agent install-rules
     OK   docs/agents/triage-labels.md
     OK   .git/info/exclude
 
-Installed 5 artifact(s) (engine v0.10.1).
+Installed 5 artifact(s) (engine v0.11.0).
 ```
 
 The [Specs to shipped](https://skramstudios.com/walkthroughs/specs-to-shipped) walkthrough runs the three skills on a real feature and ends on what they left in the vault. [With Matt Pocock's skills](docs/mcp.md#with-matt-pococks-skills) lists the setup details.
@@ -127,7 +142,7 @@ a693e82 claude-code  vault: regen indexes
 
 ### Dev keys end up in `.env` files
 
-A dev key has one name, `<namespace>/<NAME>`, and its value lives in a provider you configure, never in the vault's git repo. A program receives it by name. Name the provider in `~/.config/skram/config.yaml` first; `age` is the built-in encrypted file on this machine:
+A dev key has one name, `<namespace>/<NAME>`, and its value lives in a provider you configure, never in the vault's git repo. A program receives it by name. Name the provider in `~/.config/skram/config.yaml` first. Here it is `age`, the built-in encrypted file on this machine:
 
 ```yaml
 secrets:
@@ -153,6 +168,7 @@ The [Secrets in every worktree](https://skramstudios.com/walkthroughs/secrets-in
 - **[Commands](docs/commands.md)**: every `skram-vault` command in one table.
 - **[Set up a vault](docs/setup.md)**: `init`, the `repos:` block, `doctor`, and adopting a vault you already have.
 - **[The shape of a vault](docs/vault-shape.md)**: layout, namespaces, the frontmatter of topics, specs and tickets, the frontier, history and sync.
+- **[The ticket graph and viewer](docs/viewer.md)**: what blocks what, as a report and in a terminal viewer.
 - **[The MCP server and agent files](docs/mcp.md)**: registering it, the tools, what `install-rules` writes, memory, and Matt Pocock's skills.
 - **[Dev secrets](docs/secrets.md)**: the `secret` commands, the `secrets:` block and providers.
 - **[Let an agent set it up](docs/agent-setup.md)**: a prompt for your coding agent that does the setup with you.
@@ -166,7 +182,7 @@ The [Secrets in every worktree](https://skramstudios.com/walkthroughs/secrets-in
 
 ## Docs
 
-The product's section of the site is [skramstudios.com/vault](https://skramstudios.com/vault), and the same pages are in this repo's [docs/](docs/README.md) folder. Report problems on the [issue tracker](https://github.com/skramstudios/skram-vault/issues); the source is not published, so there are no pull requests.
+The product's section of the site is [skramstudios.com/vault](https://skramstudios.com/vault), and the same pages are in this repo's [docs/](docs/README.md) folder. Report problems on the [issue tracker](https://github.com/skramstudios/skram-vault/issues). The source is not published, so there are no pull requests.
 
 ## Licence
 

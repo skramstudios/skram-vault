@@ -4,7 +4,7 @@ A git-backed folder of markdown you and your agents share: lore (what you learne
 
 ![An agent writes a lore topic, search finds it, a ticket is filed, and git log shows who wrote each commit](demo.gif)
 
-These pages are written for someone who has only the binary, and each is published from the same release, so it describes the version you are running.
+These pages are written for someone who has only the binary. Each is published from the same release, so it describes the version you are running.
 
 ## 30-second setup
 
@@ -22,7 +22,7 @@ These pages are written for someone who has only the binary, and each is publish
    skram-vault version
    ```
 
-2. Create a vault and cover this checkout with a namespace (a folder of topics, specs and tickets for one project; `~/vault` and `my-app` are your choice). `init` writes a `vault:` block into `~/.config/skram/config.yaml`; `--dry-run` shows the change first:
+2. Create a vault and cover this checkout with a namespace, a folder of topics, specs and tickets for one project. `~/vault` and `my-app` are your choice. `init` writes a `vault:` block into `~/.config/skram/config.yaml`, and `--dry-run` shows the change first:
 
    ```bash
    skram-vault init ~/vault --namespace my-app --yes
@@ -39,13 +39,14 @@ These pages are written for someone who has only the binary, and each is publish
 ## Start
 
 - **[Set up a vault](setup.md)**: `init`, the `repos:` block, `doctor`, and adopting a vault you already have.
-- **[Let an agent set it up](agent-setup.md)**: a prompt for your coding agent that installs the binary, creates the vault, covers the checkout and proves the loop, asking before it writes.
+- **[Let an agent set it up](agent-setup.md)**: a prompt for your coding agent. It installs the binary, creates the vault, covers the checkout and proves the loop, and asks before it writes.
 
 ## Tour by problem
 
 - **What you learned the hard way keeps getting relearned**: lore topics, namespaces and their frontmatter are in [The shape of a vault](vault-shape.md).
 - **Claude Code's memory holds facts a sub-agent never sees**: [From Claude Code's memory](mcp.md#from-claude-codes-memory) promotes the ones worth keeping.
 - **What is left to do lives in a chat that ends**: specs, tickets and the frontier are in [The shape of a vault](vault-shape.md#tickets).
+- **Nobody can see what blocks what**: [The ticket graph and viewer](viewer.md).
 - **You want the issue tracker for Matt Pocock's skills**: [With Matt Pocock's skills](mcp.md#with-matt-pococks-skills) and the [Specs to shipped](https://skramstudios.com/walkthroughs/specs-to-shipped) walkthrough.
 - **You need to know who wrote what**: [History, sync and sharing](vault-shape.md#history-sync-and-sharing).
 - **Dev keys end up in `.env` files**: [Dev secrets](secrets.md) and the [Secrets in every worktree](https://skramstudios.com/walkthroughs/secrets-in-every-worktree) walkthrough.
@@ -53,6 +54,7 @@ These pages are written for someone who has only the binary, and each is publish
 ## Reference
 
 - **[Commands](commands.md)**: every `skram-vault` command in one table.
+- **[The ticket graph and viewer](viewer.md)**: what blocks what, as a report and in a terminal viewer.
 - **[The MCP server and agent files](mcp.md)**: registering it, the tools, and what `install-rules` writes.
 - **[Troubleshooting sync](troubleshooting.md)**: conflicts, a write refused mid-merge, and what `doctor` and `lint` catch.
 

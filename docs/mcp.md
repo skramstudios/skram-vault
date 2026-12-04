@@ -43,9 +43,9 @@ reported as an issue.
 | `lore_index` | topics for the namespaces covering the working directory |
 | `lore_search` | search headings, summaries, and bodies; call it before debugging |
 | `lore_read` | one topic with its recent history |
-| `lore_write` | create a topic, or replace or append one section |
+| `lore_write` | create a topic, or replace or append one section; replacing an existing body or section needs `base` (the newest commit in `lore_read`'s history), and a stale or missing one is refused with the current text |
 | `lore_decide` | append a dated decision and its rationale to the decision log |
-| `spec_new`, `spec_list`, `spec_show`, `spec_set` | specs; present when `vault.specs` is set. `spec_set` changes `status`, `superseded_by` (with `superseded_by_set`), `title`, `summary`, or one section |
+| `spec_new`, `spec_list`, `spec_show`, `spec_set` | specs; present when `vault.specs` is set. `spec_list` lists open specs unless `include_closed` or `status`. `spec_set` changes `status`, `superseded_by` (with `superseded_by_set`), `title`, `summary`, or one section |
 | `ticket_new`, `ticket_list`, `ticket_show`, `ticket_set`, `ticket_close` | tickets; present when `vault.tickets` is set. `ticket_list` defaults to open tickets only (`include_closed` or an explicit `status` reaches a closed one); with `frontier` it is the work that can start now; `ticket_set` with `claim` takes it. `ticket_new` with a `tickets` list creates a linked set in one commit, with `{key}` references and a key-to-id map back (a top-level `spec` is the default for entries naming none). `ticket_set` also changes `status`, `spec` (`spec_set` with an empty `spec` clears it; an id that is not a spec in the namespace is refused), `title`, `summary`, and `blocked_by` in one commit |
 | `secret_get`, `secret_set`, `secret_generate`, `secret_list` | dev secrets by `<namespace>/<NAME>`; always present. `secret_generate` stores a made passphrase and never returns it or a hash of it. `secret_list` never returns a value. See [Dev secrets](secrets.md) |
 
@@ -111,7 +111,7 @@ there. Set Claude Code's *Project instructions* setting to
 ## From Claude Code's memory
 
 Claude Code keeps its own per-machine memory per checkout. Some of it is
-durable — a rule, a gotcha, a pointer — and belongs in lore; some of it is a
+durable (a rule, a gotcha, a pointer) and belongs in lore. Some of it is a
 handoff note for the next session and does not. Which is which is an
 editorial call, made one memory at a time: the `metadata.type` label a
 memory carries was picked by whichever agent wrote it, so it is a hint,
@@ -130,9 +130,9 @@ skram-vault agent promote-memory --here --yes --prune some-trap   # …and delet
 **Listing.** Without names the command only reports, never writes, and
 never prompts. Each checkout shows its target namespace, its memory
 directory, and one row per memory file (every file but `MEMORY.md`, the
-memory's own index): the name, the type label, `IN LORE` — the
+memory's own index): the name, the type label, `IN LORE` (the
 `<namespace>/<id>` of a lore topic with exactly that id in any namespace,
-or `-` — and the summary. Frontmatter parsing is tolerant: when strict YAML
+or `-`), and the summary. Frontmatter parsing is tolerant: when strict YAML
 fails (as it does on a memory whose unquoted `description:` contains
 `": "`, which is how Claude Code sometimes writes one), a line-based
 fallback still recovers the name, description and type. A file whose name
@@ -150,7 +150,7 @@ at least 2 tokens and the shared tokens are at least half of the shorter
 id's tokens. `IN LORE` then shows the best match as
 `<namespace>/<id>?   (similar id)`; `--json` carries every match, best
 first and up to 3, as `similar: ["<namespace>/<id>", ...]`. It is
-informational only — naming a memory with a similar id still promotes it.
+informational only: naming a memory with a similar id still promotes it.
 
 Selection matches `install-rules`, worktrees included: a linked worktree
 resolves to its main checkout's memory, so the two are one visit.
@@ -185,7 +185,7 @@ from. With `--json` the report carries `promoted`, `refused` (as
 `{name, reason, existing}`), and the commit once written.
 
 Memory files are left in place unless `--prune` is also passed: opt-in and
-only meaningful with a write, it deletes — once the commit succeeds — every
+only meaningful with a write, it deletes, once the commit succeeds, every
 memory file that commit promoted and that file's line in `MEMORY.md`,
 leaving every other memory file and index line untouched. Without a write
 (a dry run, or a declined or piped prompt), `--prune` deletes nothing and

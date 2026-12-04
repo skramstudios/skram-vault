@@ -80,6 +80,7 @@ vault:
     remote: origin               # the vault's git remote
     branch: main                 # unset: whatever branch the vault is on
     read_window: 60s             # a read pulls first when the last pull is older (0: every read; default 60s)
+  icons: unicode                 # the ticket viewer's glyphs: unicode (default) or nerd (needs a Nerd Font); any other value is a load error
 ```
 
 `specs:` and `tickets:` turn those kinds on by being present at all: `specs:
@@ -118,6 +119,10 @@ updated: 2026-01-01
 - `skram-vault lore write my-app webhook-retries --section "Findings" < body.md`
   replaces one section and leaves the rest; without `--section` it writes the
   whole body. A topic that does not exist is created from the template above.
+  Replacing an existing body or section needs `--base <hash>`, the newest
+  commit in `lore read`'s history; a missing or stale base (or a section that
+  changed since) is refused with exit 2 and the current text, so a write never
+  replaces what the writer has not seen. Appends and new sections need no base.
 - `skram-vault lore decide my-app "Use server-side totals"` appends a dated
   entry with its rationale to `my-app/decisions.md`.
 
@@ -146,7 +151,8 @@ updated: 2026-01-01
 
 ```bash
 skram-vault spec new my-app "Checkout rewrite"      # create one; prints the id it allocated
-skram-vault spec list my-app                        # every spec here, with its status
+skram-vault spec list my-app                        # open specs (not implemented or superseded) with their status
+skram-vault spec list my-app --closed               # every status, implemented and superseded too
 skram-vault spec show my-app S-1                    # the file, plus its recent history
 skram-vault spec set my-app S-1 --status ready      # move it along the statuses above
 skram-vault spec set my-app S-1 --title "Checkout v2" --summary "one line"
@@ -198,6 +204,10 @@ skram-vault ticket list my-app --frontier            # this namespace
 skram-vault ticket list my-app --frontier --spec S-3 # one spec's own frontier
 skram-vault ticket list --all --frontier             # every namespace
 skram-vault ticket list my-app --closed              # every status, not just open
+skram-vault graph my-app                             # open tickets with depth, state and what each unblocks
+skram-vault graph my-app S-3 --json                  # one spec's tickets, for an agent
+skram-vault graph my-app T-12                        # one ticket: its open blocker chain and its dependents
+skram-vault graph --all --closed                     # every namespace, closed tickets included
 skram-vault ticket show my-app T-1                   # the file, plus its recent history
 skram-vault ticket set my-app T-1 --claim            # first write of the session
 skram-vault ticket set my-app T-1 --spec S-2         # the spec it serves; --spec "" clears it
@@ -241,11 +251,11 @@ only) and returns the same key-to-id map.
 - Every write is one commit whose author is the detected actor, so `git log`
   in the vault is the audit trail and `git revert` is the undo. The actor is
   `$SKRAM_ACTOR` when you set it, otherwise `claude-code` or `cursor` when the
-  write came from one of those, otherwise `$USER` — so a commit says which
+  write came from one of those, otherwise `$USER`, so a commit says which
   agent, or which person, made it.
 - A write (of lore, a spec, or a ticket) syncs the remote around itself: it
   pulls the remote current before it allocates an id or commits, and pushes the
-  commit after — so two machines writing to one shared vault never hand out the
+  commit after, so two machines writing to one shared vault never hand out the
   same `T-<n>` or `S-<n>`. The sync is best-effort: if the remote is unreachable
   it warns and still commits locally (an offline write beats no write), and the
   next write or `skram-vault sync` reconciles it. Pass `--no-sync` (or set
@@ -268,8 +278,8 @@ only) and returns the same key-to-id map.
 - `skram-vault sync` is `git pull --rebase` then `git push`, the explicit form
   of what a write does around itself. It commits stale generated indexes itself
   and stops if a topic, spec, or ticket has uncommitted hand edits. A
-  `.vault-ids.json` conflict — two machines that each allocated an id before
-  syncing — it resolves to the higher counter rather than asking for a hand
+  `.vault-ids.json` conflict: two machines that each allocated an id before
+  syncing, it resolves to the higher counter rather than asking for a hand
   merge, and `skram-vault lint` reports a `duplicate-id` if two files ever share
   one id.
 - To share a vault between your machines, give it a private remote and clone
