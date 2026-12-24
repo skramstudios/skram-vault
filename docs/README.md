@@ -36,6 +36,8 @@ These pages are written for someone who has only the binary. Each is published f
 
 `skram-vault doctor` reports what is still missing, and `skram-vault lint` what the vault itself still needs.
 
+An agent with only the binary starts with `skram-vault --skill`: the rules it needs, printed as markdown.
+
 ## Start
 
 - **[Set up a vault](setup.md)**: `init`, the `repos:` block, `doctor`, and adopting a vault you already have.
@@ -55,6 +57,7 @@ These pages are written for someone who has only the binary. Each is published f
 
 - **[Commands](commands.md)**: every `skram-vault` command in one table.
 - **[The ticket graph and viewer](viewer.md)**: what blocks what, as a report and in a terminal viewer.
+- **[Receive a secret from a browser](secret-receiver.md)**: `secret receive`, for a token a signed-in page holds.
 - **[The MCP server and agent files](mcp.md)**: registering it, the tools, and what `install-rules` writes.
 - **[Troubleshooting sync](troubleshooting.md)**: conflicts, a write refused mid-merge, and what `doctor` and `lint` catch.
 

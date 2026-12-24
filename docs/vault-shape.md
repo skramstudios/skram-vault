@@ -161,6 +161,15 @@ skram-vault spec set my-app S-1 --title "Checkout v2" --summary "one line"
 Retitling a spec or a ticket changes its frontmatter and index line, never its
 file name: the id is the reference.
 
+`spec set` and `ticket set` write a body section with `--section "<heading>"`
+(`--section ""` is the whole body), reading the text from `--file` or stdin.
+Replacing an existing section or body needs `--base <hash>`, the newest commit
+in `spec show` or `ticket show` history. A missing or stale base (or a section
+that changed since) is refused with exit 2 and the current text, and nothing in
+the call is written, a `--claim` or `--status` next to it included. Text that
+holds a secret's value is withheld from the refusal. `--append`, new sections
+and frontmatter-only updates need no base.
+
 ## Tickets
 
 What is left to do. Ids are `T-<n>` per namespace; the file is
@@ -215,16 +224,9 @@ skram-vault ticket set my-app T-1 --title "Server-side totals" --summary "one li
 skram-vault ticket close my-app T-1 --resolution "totals computed in /cart, clients read them"
 ```
 
-**A linked set** is created in one commit with `ticket new --batch`, from a
-YAML manifest (a file, or `-` for stdin; JSON is valid YAML). Each entry has a
-`key` and `title` and may add `status`, `category`, `spec`, `summary`,
-`blocked_by`, and a `body` or a `body_file` (relative to the manifest). A
-top-level `spec:` is the default for entries without one. `{key}` in a title,
-summary, body, or `blocked_by` becomes that ticket's id, and a bare key in
-`blocked_by` links to it; other `{...}` text is left alone. Quote `"{key}"` in
-YAML. Any error (an unknown key, a `blocked_by` naming a ticket that does not
-exist, a cycle, a bad field) writes
-nothing and names the entry.
+**A linked set** is created in one commit with `ticket new --batch`, from a YAML manifest (a file, or `-` for stdin, and JSON is valid YAML). Each entry has a `key` and `title` and may add `status`, `category`, `spec`, `summary`, `blocked_by`, and a `body` or a `body_file` (relative to the manifest). A top-level `spec:` is the default for entries without one. `{key}` in a title, summary, body, or `blocked_by` becomes that ticket's id. A bare key in `blocked_by` links to that ticket. Other `{...}` text is left alone. Quote `"{key}"` in YAML. On any error, nothing is written and the entry is named. An unknown key, a cycle and a bad field are errors. So is a `blocked_by` that names a missing ticket, in any namespace.
+
+`--dry-run` runs the same checks and writes nothing. It prints the finished set in the table `skram-vault graph` prints, with each ticket's key in place of its id. The open tickets of the spec the whole set serves (else of the namespace) are listed beside it. It does not sync, so a blocker another machine just added can look missing until your copy is current.
 
 ```yaml
 spec: S-3
@@ -239,12 +241,12 @@ tickets:
 ```
 
 ```bash
+skram-vault ticket new my-app --batch plan.yaml --dry-run   # the graph first
 skram-vault ticket new my-app --batch plan.yaml   # prints: api → T-5, ui → T-6
 skram-vault ticket new my-app --batch - --json < plan.yaml
 ```
 
-The MCP `ticket_new` takes the same entries as a `tickets` list (inline `body`
-only) and returns the same key-to-id map.
+The MCP `ticket_new` takes the same entries as a `tickets` list (inline `body` only) and returns the same key-to-id map. With `dry_run` it returns the graph.
 
 ## History, sync, and sharing
 

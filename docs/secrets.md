@@ -23,10 +23,11 @@ skram-vault secret get my-app/STRIPE_TEST_KEY
 | `skram-vault secret init` | Writes this machine's root key (an age X25519 identity) to `$XDG_CONFIG_HOME/skram/secrets.key`, default `~/.config/skram/secrets.key`, mode 0600. Keeps an existing key, so it is safe to run again. `--print-public` prints the key's recipient (`age1…`) on stdout. `--rotate` replaces the key and re-encrypts this machine's age files to the new one: every file is re-encrypted aside first and swapped in only when all of them are ready, the key last, so a failure leaves the old key and every file as they were. |
 | `skram-vault secret get <name>` | Prints the value, with no trailing newline unless stdout is a terminal. `--json` gives `{"name", "value"}`. |
 | `skram-vault secret set <name>` | Stores the value read from stdin. There is no argument form, so a value never reaches shell history or a process list. One trailing newline is dropped; an empty value is refused. On a terminal the value is read without echo. |
+| `skram-vault secret receive` | Stores an allow-listed value posted from a browser over your tailnet. See [Receive a secret from a browser](secret-receiver.md). |
 | `skram-vault secret generate [<name>] [--words N] [--show] [--rotate]` | Makes a `Word1-Word-Word` passphrase. See [Generating a value](#generating-a-value). |
 | `skram-vault secret list [namespace]` | Names, provider, and when each last changed; never a value. With no namespace, every namespace this machine subscribes to. `--json` gives `{"secrets": [...]}`, plus `errors` when a namespace could not be listed (the exit status is then 1). |
 | `skram-vault secret env <name>... --json` | One JSON object mapping each bare `NAME` to its value, for a tool that starts a program with those variables. All or nothing: when any name fails the exit status is 1 and stdout is `{"failures": [{"name", "namespace", "provider", "error", "next"}]}`, one entry per bad name. Two names with the same bare `NAME` both fail. Requires `--json`. |
-| `skram-vault secret forget <name>` | Drops every recorded value hash for the name (see below). The stored secret is untouched. |
+| `skram-vault secret forget <name>` | Forgets the values recorded for the name, so writes may contain them (see below). The stored secret is untouched. |
 
 The MCP server offers `secret_get`, `secret_set` (the value is a parameter),
 `secret_generate` (never returns the value) and `secret_list`, with the same JSON.
@@ -54,7 +55,21 @@ The word list is the EFF large list (CC BY 3.0) without its four hyphenated word
 
 ## Keeping values out of lore, specs and tickets
 
-Each value of 8 or more bytes that `get`, `env`, `set` or a provider credential command handles is recorded by its SHA-256 and length (never the value), plus a 16-bit fingerprint (`fp16`) that lets the check skip most of a long text quickly, in `$XDG_STATE_HOME/skram/secret-hashes.json`, default `~/.local/state/skram/`, mode 0600. A lore, spec or ticket write, from the CLI or MCP, whose text contains a recorded value is refused with exit status 2; the message names the secret (`<namespace>/<NAME>`), never the value, and nothing is written. A rotated key's old value stays refused until you run `skram-vault secret forget <name>`.
+`get`, `env`, `set` and the provider credential commands record each value of 8 or more bytes. They keep its SHA-256 and length, never the value. A 16-bit fingerprint (`fp16`) lets the check skip most of a long text quickly. Both are kept in `$XDG_STATE_HOME/skram/secret-hashes.json`, default `~/.local/state/skram/`, mode 0600. A lore, spec or ticket write whose text contains a recorded value is refused, from the CLI or MCP. The exit status is 2 and nothing is written. A value inside a longer word or path counts too. A rotated key's old value stays refused until you run `skram-vault secret forget <name>`.
+
+The message names each secret found and where it is, never the value or the text around it:
+
+```text
+refused: the text contains the value of secret my-app/DB_USER, in title; body lines 3, 7-8
+and of secret my-app/API_TOKEN, in body line 12
+Fix: rephrase there and name the secret instead, or, if the value is not sensitive (a username, a host name), run `skram-vault secret forget my-app/DB_USER`, `skram-vault secret forget my-app/API_TOKEN` (it sticks until the value changes).
+```
+
+Line numbers count within the text you sent, its frontmatter included: the `body`, or the `section` for a `--section` write. A title, summary, resolution or section heading is named without a number, and a batch of tickets names the entry too. A claim or a close can be refused for text the file already held. The message then says so and gives the lines of that file.
+
+If a value is not sensitive, such as a username kept as a secret, run `skram-vault secret forget <name>` once. `forget` drops every value recorded for the name. When the same value is read, set or resolved again, it is not recorded under that name. A new value for the name is recorded and guarded as usual. The same value under another name is still guarded there, so forget that name too. A provider credential is forgotten as `credential:<provider>`.
+
+`secret list` marks a name that has a forgotten value (`forgotten_value` in JSON), and `doctor` names every one, including credentials. The forgotten values are kept as hashes and lengths in `secret-forgotten.json`, beside the cache. If that file cannot be read, every write is refused and no new value is recorded. `doctor` names the file: repair it, or remove it and run `forget` again.
 
 A value shorter than 8 bytes is neither recorded nor guarded: a bare hash of a value that short could be reversed by trying every possibility, and matching it would refuse ordinary text.
 
@@ -77,6 +92,7 @@ secrets:
   namespaces:
     my-app: local                # namespace -> provider name
   production: [my-prod-ns, my-prod-repo]   # names whose secrets are never set or read here
+  # receive: ...               # for `secret receive`, see secret-receiver.md
 ```
 
 An unknown provider `type`, a namespace mapped to a provider that is not

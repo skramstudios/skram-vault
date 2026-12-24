@@ -6,6 +6,16 @@ cover that checkout from the `repos:` block, and tells the agent so in its
 instructions, with up to 40 topic summaries per namespace. Every tool call
 that writes is one git commit in the vault, attributed to the agent.
 
+## Without the server: `--skill`
+
+An agent that has only the binary (a fresh Mac, a runner, no MCP server) starts here. `--skill` prints the version, the rules `install-rules` writes, with `<namespace>` where a checkout's own goes, and how to reach more. It needs no config file and writes nothing.
+
+```bash
+skram-vault --skill
+```
+
+`skram-vault --help`, `skram-vault init` and the Homebrew install message point at it.
+
 ## Register it
 
 **Claude Code**, once, for every project:
@@ -45,9 +55,17 @@ reported as an issue.
 | `lore_read` | one topic with its recent history |
 | `lore_write` | create a topic, or replace or append one section; replacing an existing body or section needs `base` (the newest commit in `lore_read`'s history), and a stale or missing one is refused with the current text |
 | `lore_decide` | append a dated decision and its rationale to the decision log |
-| `spec_new`, `spec_list`, `spec_show`, `spec_set` | specs; present when `vault.specs` is set. `spec_list` lists open specs unless `include_closed` or `status`. `spec_set` changes `status`, `superseded_by` (with `superseded_by_set`), `title`, `summary`, or one section |
-| `ticket_new`, `ticket_list`, `ticket_show`, `ticket_set`, `ticket_close` | tickets; present when `vault.tickets` is set. `ticket_list` defaults to open tickets only (`include_closed` or an explicit `status` reaches a closed one); with `frontier` it is the work that can start now; `ticket_set` with `claim` takes it. `ticket_new` with a `tickets` list creates a linked set in one commit, with `{key}` references and a key-to-id map back (a top-level `spec` is the default for entries naming none). `ticket_set` also changes `status`, `spec` (`spec_set` with an empty `spec` clears it; an id that is not a spec in the namespace is refused), `title`, `summary`, and `blocked_by` in one commit |
+| `spec_new`, `spec_list`, `spec_show`, `spec_set` | specs; present when `vault.specs` is set. `spec_list` lists open specs unless `include_closed` or `status`. `spec_set` changes `status`, `superseded_by` (with `superseded_by_set`), `title`, `summary`, or one section (replacing an existing one needs `base`) |
+| `ticket_new`, `ticket_list`, `ticket_show`, `ticket_set`, `ticket_close` | tickets; present when `vault.tickets` is set |
 | `secret_get`, `secret_set`, `secret_generate`, `secret_list` | dev secrets by `<namespace>/<NAME>`; always present. `secret_generate` stores a made passphrase and never returns it or a hash of it. `secret_list` never returns a value. See [Dev secrets](secrets.md) |
+
+`ticket_list` defaults to open tickets only (`include_closed` or an explicit `status` reaches a closed one). With `frontier` it lists the work that can start now, and `ticket_set` with `claim` takes a ticket.
+
+`ticket_new` with a `tickets` list creates a linked set in one commit, with `{key}` references, and returns a key-to-id map. A top-level `spec` is the default for entries naming none. Add `dry_run` to preview its graph and write nothing.
+
+`ticket_set` also changes `status`, `spec`, `title`, `summary` and `blocked_by` in one commit. To clear `spec`, pass `spec_set` with an empty `spec`. An id that is not a spec in the namespace is refused.
+
+Replacing an existing section with `spec_set` or `ticket_set` needs `base`, the newest commit in `spec_show` or `ticket_show` history. A missing or stale base is a tool error with the current text and head, and nothing in the call is written. Appends, new sections and frontmatter-only updates need none.
 
 Resources: `skram://vault` (the root index), `skram://lore` and
 `skram://lore/<ns>` (topic indexes), `skram://lore/<ns>/<topic>`,

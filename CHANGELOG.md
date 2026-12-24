@@ -3,7 +3,17 @@
 What changed in each skram-vault release, for someone running the binary.
 Versions follow semver.
 
-## [Unreleased]
+## [0.12.0] - 2026-12-23
+
+- Upgrading: `brew upgrade skramstudios/tap/skram-vault`, then run `skram-vault agent install-rules` in your checkouts and restart open agent sessions. The rules it writes now tell agents to pass `base` when they replace a section of a ticket or spec, and checkouts read as stale under `--check` and `doctor` until it runs there again.
+- **Breaking:** `ticket_set`, `spec_set`, `skram-vault ticket set` and `skram-vault spec set` refuse to replace an existing section or body unless you pass `base` (`--base`): the newest commit in `ticket show` or `spec show` history. A stale or missing base is refused with exit 2 (a tool error over MCP) and the current text, and nothing in the call is written. Appends, new sections and claim, status or other frontmatter updates need no base. A refusal (`lore write`'s too) withholds text that holds a secret's value. `base` is a commit hash: a name such as `HEAD` is refused, by `lore write` too.
+- New `skram-vault secret receive`: a page you are signed in to can store its token as a dev secret on this machine, over your tailnet. It only writes, takes only the names you list under `secrets.receive`, only from your own tailnet login, and only a value its verifier accepts. Set-up, including the macOS launch agent and the `tailscale serve` line, is in [Receive a secret from a browser](docs/secret-receiver.md).
+- `skram-vault --skill` prints the rules a coding agent needs, straight from the binary, with no config file. `skram-vault --help`, `skram-vault init` and the Homebrew install message point at it.
+- `skram-vault ticket new <namespace> --batch <manifest> --dry-run` (MCP: `ticket_new` with `tickets` and `dry_run`) checks a linked set and prints its graph. The table is the one `skram-vault graph` prints, with your keys in place of ticket ids. Nothing is written or synced.
+- `ticket new --batch` now refuses a `blocked_by` that names a ticket missing from another namespace. Before, only the same namespace was checked.
+- A write refused because it holds a secret's value now says where. It names each secret, the field and the line numbers in the text you sent, and gives both ways to fix it. It never shows the value or the line. A claim or close refused because of text already in the file says that, with the file's lines.
+- `skram-vault secret forget` now sticks. Reading the same value again no longer records it. Lore, specs and tickets can hold it until the value changes. Run `forget` once more for any name you forgot before upgrading that is refused again. `secret list` marks names with a forgotten value and `doctor` names them all.
+- `skram-vault spec new` refused for holding a secret's value no longer uses up a spec number or leaves an uncommitted change in the vault.
 
 ## [0.11.0] - 2026-12-04
 

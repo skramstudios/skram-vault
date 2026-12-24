@@ -120,7 +120,7 @@ $ skram-vault agent install-rules
     OK   docs/agents/triage-labels.md
     OK   .git/info/exclude
 
-Installed 5 artifact(s) (engine v0.11.0).
+Installed 5 artifact(s) (engine v0.12.0).
 ```
 
 The [Specs to shipped](https://skramstudios.com/walkthroughs/specs-to-shipped) walkthrough runs the three skills on a real feature and ends on what they left in the vault. [With Matt Pocock's skills](docs/mcp.md#with-matt-pococks-skills) lists the setup details.
